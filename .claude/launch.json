@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "jaarlijst",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "server.ps1", "-NoBrowser", "-Port", "8899"],
+      "port": 8899,
+      "url": "http://127.0.0.1:8899"
+    }
+  ]
+}

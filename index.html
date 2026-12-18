@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jaarlijst</title>
+  <meta name="description" content="De beste nummers van het jaar, één voor één onthuld.">
+  <meta property="og:title" content="Jaarlijst">
+  <meta property="og:description" content="De beste nummers van het jaar, één voor één onthuld.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23ff6b35'/><path d='M12 10l5-3v18' fill='none' stroke='%230c2f33' stroke-width='5'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Instrument+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main id="setup">
+  <p class="one" aria-hidden="true">1</p>
+
+  <div class="panel">
+    <h1>Jaarlijst</h1>
+    <p class="lead">Presenteer een Spotify-playlist nummer voor nummer, en deel hem met wie je wilt.</p>
+
+    <form id="make">
+      <div class="field">
+        <label for="url">Link naar je playlist</label>
+        <input id="url" autocomplete="off" spellcheck="false" placeholder="https://open.spotify.com/playlist/…">
+      </div>
+
+      <div id="found" hidden>
+        <div class="playlist">
+          <img id="found-cover" alt="">
+          <strong id="found-name"></strong>
+        </div>
+
+        <fieldset class="order">
+          <legend>Volgorde</legend>
+          <div class="choices">
+            <label><input type="radio" name="order" value="down" checked><span><b>Aftellen</b>Nummer 1 als laatste</span></label>
+            <label><input type="radio" name="order" value="up"><span><b>Optellen</b>Nummer 1 als eerste</span></label>
+            <label class="by-date"><input type="radio" name="order" value="oldest"><span><b>Oud → nieuw</b>Op datum toegevoegd</span></label>
+            <label class="by-date"><input type="radio" name="order" value="newest"><span><b>Nieuw → oud</b>Op datum toegevoegd</span></label>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="link">Deellink</label>
+          <div class="row">
+            <input id="link" readonly>
+            <button type="button" class="small" id="copy">Kopieer</button>
+          </div>
+        </div>
+
+        <button class="primary">Open de playlist</button>
+      </div>
+    </form>
+
+    <p class="message" id="message" role="status"></p>
+    <p class="links"><a href="playlist?demo">Bekijk een demo, zonder geluid</a></p>
+  </div>
+</main>
+
+<script type="module" src="home.js"></script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jaarlijst</title>
+  <meta name="description" content="De beste nummers van het jaar, één voor één onthuld.">
+  <meta property="og:title" content="Jaarlijst">
+  <meta property="og:description" content="De beste nummers van het jaar, één voor één onthuld.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23ff6b35'/><path d='M12 10l5-3v18' fill='none' stroke='%230c2f33' stroke-width='5'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Instrument+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main id="setup">
+  <p class="one" aria-hidden="true">1</p>
+
+  <div class="panel">
+    <h1 id="heading"></h1>
+
+    <form id="choose" hidden>
+      <div class="playlist">
+        <img id="found-cover" alt="">
+        <div>
+          <strong id="found-owner"></strong>
+          <span id="found-count"></span>
+        </div>
+      </div>
+
+      <fieldset class="order">
+        <legend>Volgorde</legend>
+        <div class="choices">
+          <label><input type="radio" name="order" value="down" checked><span><b id="order-down">Aftellen</b>Nummer 1 als laatste</span></label>
+          <label><input type="radio" name="order" value="up"><span><b id="order-up">Optellen</b>Nummer 1 als eerste</span></label>
+          <label class="by-date"><input type="radio" name="order" value="oldest"><span><b>Oud → nieuw</b>Op datum toegevoegd</span></label>
+          <label class="by-date"><input type="radio" name="order" value="newest"><span><b>Nieuw → oud</b>Op datum toegevoegd</span></label>
+        </div>
+      </fieldset>
+
+      <div id="login-field">
+        <p class="hint">Je luistert met je eigen Spotify-account. Daarvoor heb je Premium nodig.</p>
+        <button type="button" class="primary" id="login">Log in met Spotify</button>
+      </div>
+
+      <div id="play-field" hidden>
+        <div class="field" id="device-field">
+          <label for="device">Geluid uit</label>
+          <div class="row">
+            <select id="device"></select>
+            <button type="button" class="small" id="refresh-devices">Ververs</button>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="primary" id="start" disabled>Start presentatie</button>
+          <button type="button" class="link" id="resume" hidden></button>
+        </div>
+      </div>
+    </form>
+
+    <p class="message" id="message" role="status"></p>
+    <p class="links">
+      <a href="./">Andere playlist kiezen</a>
+      <button type="button" class="link" id="logout" hidden>Uitloggen</button>
+    </p>
+  </div>
+</main>
+
+<main id="show" hidden>
+  <section id="intro">
+    <img id="intro-cover" alt="">
+    <div>
+      <h1 id="intro-name"></h1>
+      <p id="intro-owner"></p>
+      <p id="intro-order"></p>
+    </div>
+  </section>
+
+  <section id="track">
+    <div class="number" id="number"></div>
+    <div class="reveal">
+      <img id="cover" alt="">
+      <div class="names" id="names">
+        <h2 id="title"></h2>
+        <p id="artist"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="finale">
+    <h1 id="finale-name"></h1>
+    <ol id="grid"></ol>
+  </section>
+
+  <nav id="controls" aria-label="Bediening">
+    <button type="button" id="prev"><kbd>←</kbd>Vorige</button>
+    <button type="button" id="toggle"><kbd>P</kbd><span>Pauze</span></button>
+    <button type="button" id="next"><kbd>→</kbd><span>Volgende</span></button>
+    <button type="button" id="fullscreen"><kbd>F</kbd>Volledig scherm</button>
+    <button type="button" id="quit">Stoppen</button>
+  </nav>
+</main>
+
+<div id="toast" role="alert"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

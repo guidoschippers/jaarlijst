@@ -1,0 +1,497 @@
+import * as spotify from './spotify.js';
+import { Player, BrowserBackend, DeviceBackend, DemoBackend } from './player.js';
+import { demoPlaylist } from './demo.js';
+
+const { store } = spotify;
+const $ = (id) => document.getElementById(id);
+const show = $('show');
+
+const THIS_BROWSER = 'browser';
+const ORDERS = ['down', 'up', 'oldest', 'newest'];
+const browserBackend = new BrowserBackend();
+
+// Eerst de terugkeer van Spotify verwerken: dat zet het adres van de playlist terug.
+const loginError = await spotify.finishLogin().then(() => '', (error) => error.message);
+
+// Het adres is playlist?<playlist-ID>&order=<volgorde>
+const query = new URLSearchParams(location.search);
+const demo = query.has('demo');
+const playlistId = demo ? null : location.search.match(/^\?([A-Za-z0-9]{22})(?![A-Za-z0-9])/)?.[1] ?? null;
+
+let playlist = null;
+
+// ==================== Startscherm ====================
+
+function message(text) {
+  $('message').textContent = text;
+}
+
+function showName(name) {
+  $('heading').textContent = document.title = name;
+}
+
+const madeBy = () => (playlist.owner ? `Gemaakt door ${playlist.owner}` : '');
+const chosenOrder = () => new FormData($('choose')).get('order');
+
+function showSetup() {
+  const ready = demo || spotify.isLoggedIn();
+  show.hidden = true;
+  $('setup').hidden = false;
+  $('login-field').hidden = ready;
+  $('play-field').hidden = !ready;
+  $('device-field').hidden = demo;
+  $('logout').hidden = demo || !ready;
+  updateResume();
+}
+
+function usePlaylist(loaded) {
+  playlist = loaded;
+  const count = playlist.tracks.length;
+  setImage($('found-cover'), playlist.cover);
+  showName(playlist.name);
+  $('found-owner').textContent = madeBy();
+  $('found-count').textContent = count === 1 ? '1 nummer' : `${count} nummers`;
+  $('order-down').textContent = `${count} → 1`;
+  $('order-up').textContent = `1 → ${count}`;
+  $('start').disabled = false;
+  updateResume();
+  playlist.tracks.forEach(prepareTrack);
+}
+
+function updateResume() {
+  const saved = store.get('progress');
+  const usable = playlist && saved?.id === playlist.id && saved.step > 0 && saved.step <= playlist.tracks.length * 2;
+  $('resume').hidden = !usable;
+  if (!usable) return;
+  const index = Math.floor((saved.step - 1) / 2);
+  $('resume').textContent = `Verder bij nummer ${numberAt(index, sequence(saved.order), saved.order)}`;
+}
+
+async function fillDevices() {
+  const select = $('device');
+  const chosen = select.value || store.get('device') || THIS_BROWSER;
+  const options = [new Option('Dit apparaat', THIS_BROWSER)];
+  try {
+    for (const device of await spotify.loadDevices()) {
+      if (device.name !== 'Jaarlijst') options.push(new Option(device.name, device.id));
+    }
+  } catch { /* zonder lijst blijft dit apparaat over; echte problemen meldt de playlist zelf */ }
+  select.replaceChildren(...options);
+  select.value = options.some((o) => o.value === chosen) ? chosen : THIS_BROWSER;
+}
+
+$('login').onclick = () => spotify.login().catch((error) => message(error.message));
+$('logout').onclick = () => {
+  spotify.logout();
+  location.reload();
+};
+$('refresh-devices').onclick = fillDevices;
+// Het adres volgt de keuze, zodat je het altijd zo kunt delen.
+$('choose').onchange = (event) => {
+  if (event.target.name === 'order') {
+    history.replaceState(null, '', `playlist?${demo ? 'demo' : playlistId}&order=${chosenOrder()}`);
+  }
+};
+$('choose').onsubmit = (event) => {
+  event.preventDefault();
+  if (playlist) start(chosenOrder(), 0);
+};
+$('resume').onclick = () => {
+  const { order, step } = store.get('progress');
+  // Terug naar het cijfer, zodat het nummer opnieuw aangekondigd kan worden.
+  start(order, step - ((step + 1) % 2));
+};
+
+async function start(order, firstStep) {
+  const device = $('device').value;
+  const backend = demo ? new DemoBackend() : device === THIS_BROWSER ? browserBackend : new DeviceBackend(device);
+  backend.unlock();
+  document.documentElement.requestFullscreen?.().catch(() => {});
+  navigator.wakeLock?.request('screen').catch(() => {});
+
+  $('start').disabled = $('resume').disabled = true;
+  message(demo ? '' : 'Speler klaarzetten…');
+  try {
+    await backend.connect();
+    backend.unlock();
+    if (!demo) store.set('device', device);
+    message('');
+    openShow(order, backend, firstStep);
+  } catch (error) {
+    message(error.message);
+    if (document.fullscreenElement) document.exitFullscreen();
+  } finally {
+    $('start').disabled = $('resume').disabled = false;
+  }
+}
+
+// ==================== Presentatie ====================
+//
+// Stap 0 is de opening, daarna heeft elk nummer twee stappen: eerst alleen het
+// cijfer (oneven), dan de onthulling met muziek (even). De laatste stap is het overzicht.
+
+let player = null;
+let tracks = [];
+let order = 'down';
+let step = 0;
+
+// Volgordes: 'down' en 'up' volgen de plek in de playlist, 'oldest' en 'newest' de datum van toevoegen.
+const isByDate = (direction) => direction === 'oldest' || direction === 'newest';
+
+function sequence(direction) {
+  const list = isByDate(direction)
+    ? playlist.tracks.toSorted((a, b) => Date.parse(a.addedAt ?? '1970-01-01') - Date.parse(b.addedAt ?? '1970-01-01'))
+    : playlist.tracks;
+  return direction === 'down' || direction === 'newest' ? list.toReversed() : list;
+}
+
+// Op datum telt het grote cijfer gewoon op; anders is het de plek in de playlist.
+const numberAt = (index, list, direction) => (isByDate(direction) ? index + 1 : list[index].rank);
+
+const lastStep = () => tracks.length * 2 + 1;
+const isReveal = () => step > 0 && step < lastStep() && step % 2 === 0;
+
+function openShow(direction, backend, firstStep) {
+  order = direction;
+  tracks = sequence(order);
+  player = new Player(backend);
+  player.onEnd = () => go(step + 1);
+  player.onError = (error) => toast(`Afspelen lukt niet. ${error.message}`);
+
+  setImage($('intro-cover'), playlist.cover);
+  $('intro-name').textContent = $('finale-name').textContent = playlist.name;
+  $('intro-owner').textContent = madeBy();
+  $('intro-order').textContent = order === 'oldest' ? 'Van eerst naar laatst toegevoegd'
+    : order === 'newest' ? 'Van laatst naar eerst toegevoegd'
+    : `Van nummer ${tracks[0].rank} naar nummer ${tracks.at(-1).rank}`;
+  buildGrid();
+
+  $('setup').hidden = true;
+  show.hidden = false;
+  go(firstStep);
+  requestAnimationFrame(drawProgress);
+  wake();
+}
+
+function closeShow() {
+  player.destroy();
+  player = null;
+  delete show.dataset.screen;
+  show.classList.remove('revealed');
+  toast('');
+  if (document.fullscreenElement) document.exitFullscreen();
+  showSetup();
+}
+
+function go(target) {
+  step = Math.max(0, Math.min(lastStep(), target));
+  store.set('progress', { id: playlist.id, order, step });
+  toast('');
+
+  const screen = step === 0 ? 'intro' : step === lastStep() ? 'finale' : 'track';
+  const changedScreen = show.dataset.screen !== screen;
+  show.dataset.screen = screen;
+
+  if (screen === 'track') {
+    const index = Math.floor((step - 1) / 2);
+    showTrack(tracks[index], numberAt(index, tracks, order), changedScreen);
+  } else {
+    show.classList.remove('revealed');
+    show.style.removeProperty('--bg');
+    show.style.removeProperty('--ink');
+    player.stop();
+  }
+  $('prev').disabled = step === 0;
+  $('next').disabled = step === lastStep();
+  $('next').querySelector('span').textContent = step % 2 === 1 && screen === 'track' ? 'Onthul' : 'Volgende';
+}
+
+function showTrack(track, rank, changedScreen) {
+  const number = $('number');
+  const reveal = isReveal();
+  const newNumber = changedScreen || number.textContent !== String(rank);
+
+  show.style.setProperty('--bg', track.colors.bg);
+  show.style.setProperty('--ink', track.colors.ink);
+  if (newNumber) {
+    const digits = String(rank).length;
+    number.textContent = rank;
+    number.style.setProperty('--digits', digits);
+    number.classList.remove('enter');
+    void number.offsetWidth; // start de animatie opnieuw
+    number.classList.add('enter');
+    setImage($('cover'), track.cover);
+    $('cover').alt = `Hoes van ${track.title}`;
+    $('title').textContent = track.title;
+    $('artist').textContent = track.artist;
+  }
+  show.classList.toggle('revealed', reveal);
+  show.classList.remove('running');
+  fitNumber();
+
+  if (reveal) {
+    fitTitle();
+    player.play(track);
+  } else {
+    player.stop();
+  }
+}
+
+const isPortrait = () => innerHeight > innerWidth;
+
+// Het cijfer past in de linkerhelft, of op een staand scherm in de bovenste strook.
+function fitNumber() {
+  const number = $('number');
+  const scale = isPortrait() ? (innerHeight * 0.24) / number.offsetHeight : (innerWidth * 0.42) / number.offsetWidth;
+  number.style.setProperty('--shrink', Math.min(0.8, scale));
+}
+
+function fitTitle() {
+  const names = $('names');
+  const maxHeight = parseFloat(getComputedStyle(names).maxHeight);
+  const perWidth = isPortrait() ? 1.7 : 0.75;
+  for (let size = 15; size >= 4; size -= 0.5) {
+    names.style.setProperty('--title', `min(${size}vh, ${size * perWidth}vw)`);
+    if (names.scrollHeight <= maxHeight && names.scrollWidth <= names.clientWidth) break;
+  }
+}
+
+// Het cijfer vult van onder naar boven. De cijfers vullen hun tekstvak niet helemaal,
+// dus de echte onder- en bovenkant wordt gemeten.
+let inkBottom = 0;
+let inkTop = 1;
+
+function measureNumber() {
+  const context = document.createElement('canvas').getContext('2d');
+  context.font = `900 100px ${getComputedStyle($('number')).fontFamily}`;
+  const m = context.measureText('0');
+  const baseline = (100 - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxDescent;
+  inkBottom = (baseline - m.actualBoundingBoxDescent) / 100;
+  inkTop = (baseline + m.actualBoundingBoxAscent) / 100;
+}
+
+let shownLabel = '';
+
+function drawProgress() {
+  if (!player) return;
+  const reveal = isReveal();
+  const fill = reveal ? inkBottom + player.progress * (inkTop - inkBottom) : 1;
+  $('number').style.setProperty('--p', `${(fill * 100).toFixed(2)}%`);
+  // Na de verhuizing van het cijfer volgt de vulling de muziek zonder vertraging.
+  if (reveal && player.position > 1200) show.classList.add('running');
+
+  const label = reveal && !player.playing ? 'Speel af' : 'Pauze';
+  if (label !== shownLabel) $('toggle').querySelector('span').textContent = shownLabel = label;
+  $('toggle').disabled = !reveal;
+  requestAnimationFrame(drawProgress);
+}
+
+function buildGrid() {
+  const list = isByDate(order) ? tracks : playlist.tracks;
+  const count = list.length;
+  const columns = Math.max(1, Math.min(6, Math.round(Math.sqrt(count * 1.2))));
+  $('grid').style.setProperty('--cols', columns);
+  $('grid').style.setProperty('--rows', Math.min(6, Math.ceil(count / columns)) + 1);
+  $('grid').replaceChildren(...list.map((track, index) => {
+    const item = document.createElement('li');
+    const image = document.createElement('img');
+    const rank = document.createElement('b');
+    const names = document.createElement('div');
+    const title = document.createElement('strong');
+    const artist = document.createElement('span');
+    image.alt = '';
+    setImage(image, track.cover);
+    rank.textContent = numberAt(index, list, order);
+    title.textContent = track.title;
+    artist.textContent = track.artist;
+    names.append(title, artist);
+    item.append(image, rank, names);
+    return item;
+  }));
+}
+
+// ---------- Bediening ----------
+
+const toggleFullscreen = () =>
+  document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+
+$('prev').onclick = () => go(step - 1);
+$('next').onclick = () => go(step + 1);
+$('toggle').onclick = () => player.toggle();
+$('fullscreen').onclick = toggleFullscreen;
+$('quit').onclick = closeShow;
+
+// Klikken op het scherm gaat verder, behalve tijdens een nummer: zo skipt niemand per ongeluk.
+show.onclick = (event) => {
+  if (!event.target.closest('#controls') && !isReveal()) go(step + 1);
+};
+
+const keys = {
+  ArrowRight: () => go(step + 1),
+  PageDown: () => go(step + 1),
+  ArrowLeft: () => go(step - 1),
+  PageUp: () => go(step - 1),
+  Enter: () => { if (!isReveal()) go(step + 1); },
+  ' ': () => (isReveal() ? player.toggle() : go(step + 1)),
+  p: () => { if (isReveal()) player.toggle(); },
+  f: toggleFullscreen,
+};
+
+addEventListener('keydown', (event) => {
+  if (!player || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+  const onButton = event.target.closest?.('#controls button');
+  if (onButton && (event.key === ' ' || event.key === 'Enter') && !show.classList.contains('idle')) return;
+  const action = keys[event.key] ?? keys[event.key.toLowerCase()];
+  if (!action) return;
+  event.preventDefault();
+  action();
+});
+
+let idleTimer;
+function wake() {
+  show.classList.remove('idle');
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => {
+    show.classList.add('idle');
+    document.activeElement?.blur();
+  }, 2500);
+}
+addEventListener('pointermove', wake);
+addEventListener('pointerdown', wake);
+$('controls').addEventListener('focusin', wake);
+
+// Het scherm mag niet uitvallen; de browser vergeet dit als het tabblad even weg is.
+document.addEventListener('visibilitychange', () => {
+  if (player && !document.hidden) navigator.wakeLock?.request('screen').catch(() => {});
+});
+
+addEventListener('resize', () => {
+  if (!player || show.dataset.screen !== 'track') return;
+  fitNumber();
+  fitTitle();
+});
+
+function toast(text) {
+  $('toast').textContent = text;
+}
+
+// ==================== Hoezen en kleuren ====================
+
+function setImage(image, url) {
+  if (url) image.src = url;
+  else image.removeAttribute('src');
+}
+
+// Laadt de hoes alvast en haalt er de achtergrondkleur uit.
+function prepareTrack(track) {
+  track.colors = colorsFor([(track.rank * 47) % 360, 0.55, 0.4]);
+  if (!track.cover) return;
+  const image = new Image();
+  image.crossOrigin = 'anonymous';
+  image.onload = () => { track.colors = colorsFor(dominantColor(image)); };
+  image.src = track.cover;
+}
+
+function dominantColor(image) {
+  const size = 48;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  context.drawImage(image, 0, 0, size, size);
+  const { data } = context.getImageData(0, 0, size, size);
+
+  // Tel pixels per kleurvak; levendige kleuren wegen zwaarder dan grijs.
+  const buckets = new Map();
+  for (let i = 0; i < data.length; i += 4) {
+    const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+    const key = `${r >> 5},${g >> 5},${b >> 5}`;
+    const bucket = buckets.get(key) ?? { r: 0, g: 0, b: 0, n: 0, weight: 0 };
+    const chroma = (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
+    bucket.r += r; bucket.g += g; bucket.b += b;
+    bucket.n++;
+    bucket.weight += 0.15 + chroma;
+    buckets.set(key, bucket);
+  }
+  const best = [...buckets.values()].reduce((a, b) => (b.weight > a.weight ? b : a));
+  return toHsl(best.r / best.n, best.g / best.n, best.b / best.n);
+}
+
+function toHsl(r, g, b) {
+  [r, g, b] = [r / 255, g / 255, b / 255];
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  const l = (max + min) / 2;
+  if (!d) return [0, 0, l];
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, s, l];
+}
+
+function luminance(h, s, l) {
+  const channel = (n) => {
+    const k = (n + h / 30) % 12;
+    const c = l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(0) + 0.7152 * channel(8) + 0.0722 * channel(4);
+}
+
+const css = (h, s, l) => `hsl(${h.toFixed(0)} ${(s * 100).toFixed(0)}% ${(l * 100).toFixed(0)}%)`;
+
+// Kiest bij de achtergrond een lichte of donkere tint van dezelfde kleur, met genoeg contrast.
+function colorsFor([h, s, l]) {
+  l = Math.max(0.14, Math.min(0.86, l));
+  const light = [h, Math.min(s, 0.7), 0.95];
+  const dark = [h, Math.min(s, 0.6), 0.08];
+  const contrast = (a, b) => {
+    const [x, y] = [luminance(...a), luminance(...b)].sort((m, n) => n - m);
+    return (x + 0.05) / (y + 0.05);
+  };
+  const ink = contrast(light, [h, s, l]) >= contrast(dark, [h, s, l]) ? light : dark;
+  const direction = ink === light ? -0.01 : 0.01;
+  while (contrast(ink, [h, s, l]) < 5.5 && l > 0.05 && l < 0.95) l += direction;
+  return { bg: css(h, s, l), ink: css(...ink) };
+}
+
+// ==================== Begin ====================
+
+async function init() {
+  document.fonts.load('900 100px "Big Shoulders Display"', '0').catch(() => {}).finally(measureNumber);
+  const order = ORDERS.includes(query.get('order')) ? query.get('order') : 'down';
+  document.querySelector(`[name=order][value=${order}]`).checked = true;
+  showSetup();
+
+  if (demo) {
+    $('choose').hidden = false;
+    return usePlaylist(demoPlaylist);
+  }
+  if (!playlistId) {
+    showName('Jaarlijst');
+    return message(loginError || 'Deze link is niet compleet. Kies hieronder een playlist.');
+  }
+
+  // Naam en hoes staan er al voordat iemand inlogt.
+  const preview = spotify.previewPlaylist(playlistId).then((found) => {
+    if (playlist) return;
+    showName(found?.name ?? 'Playlist');
+    setImage($('found-cover'), found?.cover);
+  });
+  $('choose').hidden = false;
+  message(loginError);
+  if (!spotify.isLoggedIn()) return;
+
+  browserBackend.connect().catch(() => {}); // fouten komen bij Start in beeld
+  fillDevices();
+  message('Nummers ophalen…');
+  try {
+    usePlaylist(await spotify.loadPlaylist(playlistId));
+    message('');
+  } catch (error) {
+    await preview;
+    message(error.message);
+    if (!spotify.isLoggedIn()) showSetup();
+  }
+}
+
+init();
