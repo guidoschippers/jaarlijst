@@ -104,7 +104,8 @@ input::placeholder { color: #0c2f3399; }
 .order input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 3px; }
 
 .actions { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; }
-.hint { margin-bottom: 1rem; max-width: 32rem; }
+#login-screen { min-height: 100vh; display: grid; place-content: center; justify-items: center; padding: 1.5rem; text-align: center; }
+#login-screen .message { max-width: 30rem; }
 .message { margin-top: 1rem; min-height: 1.5em; font-weight: 500; }
 
 @media (max-width: 900px) {

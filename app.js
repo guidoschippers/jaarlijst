@@ -23,7 +23,7 @@ let playlist = null;
 // ==================== Startscherm ====================
 
 function message(text) {
-  $('message').textContent = text;
+  for (const element of document.querySelectorAll('.message')) element.textContent = text;
 }
 
 function showName(name) {
@@ -34,13 +34,13 @@ const madeBy = () => (playlist.owner ? `Gemaakt door ${playlist.owner}` : '');
 const chosenOrder = () => new FormData($('choose')).get('order');
 
 function showSetup() {
-  const ready = demo || spotify.isLoggedIn();
+  // Zonder login geeft Spotify de nummers niet, dus dan staat er alleen de inlogknop.
+  const needsLogin = Boolean(playlistId) && !spotify.isLoggedIn();
   show.hidden = true;
-  $('setup').hidden = false;
-  $('login-field').hidden = ready;
-  $('play-field').hidden = !ready;
+  $('login-screen').hidden = !needsLogin;
+  $('setup').hidden = needsLogin;
   $('device-field').hidden = demo;
-  $('logout').hidden = demo || !ready;
+  $('logout').hidden = demo || !spotify.isLoggedIn();
   updateResume();
 }
 
@@ -471,7 +471,7 @@ async function init() {
     return message(loginError || 'Deze link is niet compleet. Kies hieronder een playlist.');
   }
 
-  // Naam en hoes staan er al voordat iemand inlogt.
+  // De naam staat zo al in het tabblad voordat iemand inlogt.
   const preview = spotify.previewPlaylist(playlistId).then((found) => {
     if (playlist) return;
     showName(found?.name ?? 'Playlist');

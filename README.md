@@ -6,7 +6,7 @@ Presenteer een Spotify-playlist nummer voor nummer, met één pagina per nummer.
 
 1. Op de startpagina plak je de link van een playlist en kies je een volgorde. Inloggen hoeft niet.
 2. Je krijgt een deellink: `<site>/playlist?<playlist-ID>&order=<volgorde>`
-3. Wie de link opent ziet meteen de naam en hoes, en logt in met Spotify om af te spelen. Daarvoor is Spotify Premium nodig.
+3. Wie de link opent logt eerst in met Spotify. Zonder login geeft Spotify de nummers niet. Om af te spelen is Spotify Premium nodig.
 
 De site slaat zelf geen playlists op. De nummers komen rechtstreeks van Spotify, dus wijzigingen in de playlist zie je de volgende keer dat je de link opent.
 
