@@ -124,36 +124,52 @@ export async function getToken({ force = false } = {}) {
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export async function api(path, { method = 'GET', body } = {}, attempt = 0) {
-  const token = await getToken();
-  const response = await fetch('https://api.spotify.com/v1' + path, {
-    method,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      ...(body && { 'Content-Type': 'application/json' }),
-    },
-    body: body && JSON.stringify(body),
-  });
+export async function api(path, { method = 'GET', body } = {}) {
+  let refreshed = false;
+  for (let attempt = 0; ; attempt++) {
+    const token = await getToken();
+    const response = await fetch('https://api.spotify.com/v1' + path, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(body && { 'Content-Type': 'application/json' }),
+      },
+      body: body && JSON.stringify(body),
+    }).catch(() => null);
+    const status = response?.status ?? 0; // 0: geen antwoord
 
-  if (response.status === 401 && attempt === 0) {
-    await getToken({ force: true });
-    return api(path, { method, body }, 1);
-  }
-  if (response.status === 429 && attempt < 2) {
-    const seconds = Number(response.headers.get('Retry-After') ?? 2);
-    if (seconds <= 5) {
-      await wait(seconds * 1000);
-      return api(path, { method, body }, attempt + 1);
+    if (status === 401 && !refreshed) {
+      refreshed = true;
+      await getToken({ force: true });
+      continue;
     }
-  }
+    // Haperingen bij Spotify duren meestal kort: probeer het na 1, 2 en 4 seconden opnieuw.
+    const hiccup = status === 0 || status >= 500;
+    if (hiccup && attempt < 3) {
+      await wait(1000 * 2 ** attempt);
+      continue;
+    }
+    if (status === 429 && attempt < 3) {
+      const seconds = Number(response.headers.get('Retry-After') ?? 2);
+      if (seconds <= 5) {
+        await wait(seconds * 1000);
+        continue;
+      }
+    }
 
-  const text = await response.text();
-  let data = null;
-  try { data = text ? JSON.parse(text) : null; } catch { /* sommige antwoorden zijn geen JSON */ }
-  if (!response.ok) {
-    throw new SpotifyError(data?.error?.message ?? `Spotify gaf fout ${response.status}`, response.status);
+    const text = response ? await response.text() : '';
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch { /* sommige antwoorden zijn geen JSON */ }
+    if (response?.ok) return data;
+
+    console.warn('Spotify', method, path.split('?')[0], status, text.slice(0, 300));
+    throw new SpotifyError(
+      status === 0 ? 'Spotify is niet bereikbaar. Controleer je internetverbinding.'
+        : hiccup ? `Spotify reageert nu niet goed (fout ${status}). Probeer het zo opnieuw.`
+        : data?.error?.message ?? `Spotify gaf fout ${status}`,
+      status,
+    );
   }
-  return data;
 }
 
 export function parsePlaylistId(text) {
@@ -174,7 +190,7 @@ export async function loadPlaylist(id) {
   let playlist;
   const entries = [];
   try {
-    playlist = await api(`/playlists/${id}`);
+    playlist = await api(`/playlists/${id}?fields=name,images,owner(display_name)`);
     for (let offset = 0, total = 1; offset < total; offset += 100) {
       const page = await api(`/playlists/${id}/items?limit=100&offset=${offset}`);
       entries.push(...page.items);

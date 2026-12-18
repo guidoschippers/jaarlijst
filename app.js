@@ -85,6 +85,7 @@ $('logout').onclick = () => {
   spotify.logout();
   location.reload();
 };
+$('retry').onclick = () => location.reload();
 $('refresh-devices').onclick = fillDevices;
 // Het adres volgt de keuze, zodat je het altijd zo kunt delen.
 $('choose').onchange = (event) => {
@@ -490,6 +491,7 @@ async function init() {
   } catch (error) {
     await preview;
     message(error.message);
+    $('retry').hidden = false;
     if (!spotify.isLoggedIn()) showSetup();
   }
 }
