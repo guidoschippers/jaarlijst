@@ -189,10 +189,22 @@ input::placeholder { color: #0c2f3399; }
 @keyframes cover { from { translate: 60vw 0; rotate: 8deg; } }
 @keyframes rise { from { translate: 0 5vh; opacity: 0; } }
 
-#finale { display: flex; flex-direction: column; gap: 3vh; padding: 5vh 4vw; overflow-y: auto; }
-#finale header { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center; justify-content: space-between; }
-#finale h1 { font-size: min(9vh, 6vw); overflow-wrap: anywhere; }
-#finale .primary { text-decoration: none; white-space: nowrap; }
+#finale {
+  display: grid;
+  grid-template: 'name follow' auto 'list follow' 1fr / minmax(0, 1fr) auto;
+  gap: 3vh 4vw;
+  align-items: start;
+  padding: 5vh 4vw;
+  overflow-y: auto;
+}
+#grid { grid-area: list; }
+#finale h1 { grid-area: name; font-size: min(9vh, 6vw); overflow-wrap: anywhere; }
+/* Groot genoeg om vanaf de bank te scannen. */
+#follow { grid-area: follow; position: sticky; top: 0; display: grid; gap: 2vh; justify-items: center; }
+#qr { width: min(42vh, 24vw); }
+#qr svg { display: block; width: 100%; }
+#follow p { font-size: min(3vh, 1.7vw); font-weight: 600; }
+#follow .primary { text-decoration: none; white-space: nowrap; }
 #grid {
   --gap: 2.4vh;
   list-style: none;
@@ -263,7 +275,10 @@ kbd { font: 600 .8rem/1 var(--text); padding: .25rem .4rem; border-radius: 3px; 
   .names { max-height: 20vh; }
   .names p { font-size: min(2.6vh, 5vw); margin-top: .8vh; }
 
-  #finale { padding: 4vh 6vw 12vh; }
+  #finale { grid-template: 'name' auto 'follow' auto 'list' auto / minmax(0, 1fr); padding: 4vh 6vw 12vh; }
+  /* Op een telefoon tik je op de knop; je eigen scherm scannen kan niet. */
+  #qr, #follow p { display: none; }
+  #follow { position: static; justify-items: start; }
   #finale h1 { font-size: min(7vh, 11vw); }
   #grid { grid-template-columns: 1fr; gap: 1.2rem; }
   #grid li { gap: .9rem; }

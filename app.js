@@ -1,6 +1,7 @@
 import * as spotify from './spotify.js';
 import { Player, BrowserBackend, DeviceBackend, DemoBackend } from './player.js';
 import { demoPlaylist } from './demo.js';
+import { qrSvg } from './qr.js';
 
 const { store } = spotify;
 const $ = (id) => document.getElementById(id);
@@ -160,8 +161,12 @@ function openShow(direction, backend, firstStep) {
   player.onError = (error) => toast(`Afspelen lukt niet. ${error.message}`);
 
   setImage($('intro-cover'), playlist.cover);
-  $('open-spotify').hidden = demo;
-  $('open-spotify').href = `https://open.spotify.com/playlist/${playlist.id}`;
+  $('follow').hidden = demo;
+  if (!demo) {
+    const link = `https://open.spotify.com/playlist/${playlist.id}`;
+    $('open-spotify').href = link;
+    $('qr').innerHTML = qrSvg(link);
+  }
   $('intro-name').textContent = $('finale-name').textContent = playlist.name;
   $('intro-owner').textContent = madeBy();
   $('intro-order').textContent = order === 'oldest' ? 'Van eerst naar laatst toegevoegd'
@@ -292,7 +297,7 @@ function drawProgress() {
 function buildGrid() {
   const list = isByDate(order) ? tracks : playlist.tracks;
   const count = list.length;
-  const columns = Math.max(1, Math.min(6, Math.round(Math.sqrt(count * 1.2))));
+  const columns = Math.max(1, Math.min(6, Math.round(Math.sqrt(count * (demo ? 1.2 : 0.75)))));
   $('grid').style.setProperty('--cols', columns);
   $('grid').style.setProperty('--rows', Math.min(6, Math.ceil(count / columns)) + 1);
   $('grid').replaceChildren(...list.map((track, index) => {

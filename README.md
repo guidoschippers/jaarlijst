@@ -49,7 +49,7 @@ Van elk nummer zie je eerst alleen het cijfer. Pas als jij verdergaat, verschijn
 | P | Pauzeren en weer afspelen |
 | F | Volledig scherm |
 
-Beweeg de muis om de knoppen te zien. In het overzicht aan het eind staat een link die de playlist in Spotify opent.
+Beweeg de muis om de knoppen te zien. In het overzicht aan het eind staan een QR-code en een knop die de playlist in Spotify openen.
 
 Sluit voor beeld en geluid op de tv de laptop aan met HDMI. Bij "Geluid uit" kun je ook een ander apparaat kiezen waar Spotify op draait, zoals een speaker. Staat het er niet bij, open daar dan eerst Spotify en klik op Ververs.
 
@@ -59,6 +59,7 @@ Sluit voor beeld en geluid op de tv de laptop aan met HDMI. Bij "Geluid uit" kun
 - `playlist.html`, `app.js`: de playlist openen en presenteren
 - `player.js`: afspelen in de browser of op een ander apparaat
 - `spotify.js`: inloggen en de Spotify Web API
+- `qr.js`: de QR-code in het eindoverzicht
 - `config.js`: de Client ID
 - `demo.js`: verzonnen playlist voor de demo
 - `server.ps1`: lokale webserver, alleen bereikbaar vanaf deze computer
