@@ -24,7 +24,7 @@ Bij een volgorde op datum tellen de cijfers gewoon op vanaf 1.
 Vink **Playlist bevat alleen albums** aan als de playlist uit complete albums bestaat. De link krijgt dan `&albums` erachter, en je presenteert album voor album in plaats van nummer voor nummer. De volgorde werkt hetzelfde: een album staat op de plek van zijn eerste nummer in de playlist, of op de datum waarop het is toegevoegd.
 
 - Losse nummers tussen de albums worden overgeslagen. Een album telt mee als minstens de helft van de nummers in de playlist staat. Staat er van geen enkel album zoveel in, dan tellen alle albums mee.
-- Bij elk album speelt het best beluisterde nummer. Spotify geeft die cijfers niet meer door, dus ze komen van Deezer. De browser zoekt daar op artiest en albumnaam. Kent Deezer het album niet, dan speelt het eerste nummer.
+- Bij elk album speelt het best beluisterde nummer. Spotify geeft die cijfers niet meer door, dus ze komen van Deezer. De browser zoekt daar op artiest en albumnaam. Kent Deezer het album niet, dan speelt een willekeurig nummer.
 - Met **Speel hele album** (of toets A) speelt het hele album af. **Open in Spotify** opent het album in Spotify zelf.
 
 ## Wie kan inloggen

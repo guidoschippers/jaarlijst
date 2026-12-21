@@ -278,12 +278,14 @@ let whole = false;
 
 async function playAlbum(album, all) {
   whole = all;
-  $('whole').textContent = all ? 'Speel alleen het beste nummer' : 'Speel hele album';
+  $('whole').textContent = all ? `Speel alleen ${album.best ? 'het beste' : 'één'} nummer` : 'Speel hele album';
   const [current, atStep] = [player, step];
   // Meestal is het beste nummer allang bekend; anders wacht de muziek er even op.
   await Promise.race([album.ready, new Promise((resolve) => setTimeout(resolve, 3000))]);
   if (player !== current || step !== atStep || whole !== all) return;
-  player.play(all ? wholeAlbum(album) : album.best ?? album.tracks[0]);
+  // Zonder cijfers een willekeurig nummer, en bij terugkomen weer hetzelfde.
+  album.random ??= album.tracks[Math.floor(Math.random() * album.tracks.length)];
+  player.play(all ? wholeAlbum(album) : album.best ?? album.random);
 }
 
 function nowPlaying() {
