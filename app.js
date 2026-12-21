@@ -160,6 +160,8 @@ function openShow(direction, backend, firstStep) {
   player.onError = (error) => toast(`Afspelen lukt niet. ${error.message}`);
 
   setImage($('intro-cover'), playlist.cover);
+  $('open-spotify').hidden = demo;
+  $('open-spotify').href = `https://open.spotify.com/playlist/${playlist.id}`;
   $('intro-name').textContent = $('finale-name').textContent = playlist.name;
   $('intro-owner').textContent = madeBy();
   $('intro-order').textContent = order === 'oldest' ? 'Van eerst naar laatst toegevoegd'
@@ -324,7 +326,7 @@ $('quit').onclick = closeShow;
 
 // Klikken op het scherm gaat verder, behalve tijdens een nummer: zo skipt niemand per ongeluk.
 show.onclick = (event) => {
-  if (!event.target.closest('#controls') && !isReveal()) go(step + 1);
+  if (!event.target.closest('#controls, a') && !isReveal()) go(step + 1);
 };
 
 const keys = {
@@ -340,6 +342,7 @@ const keys = {
 
 addEventListener('keydown', (event) => {
   if (!player || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.target.closest?.('a') && event.key === 'Enter') return; // Enter opent de link
   const onButton = event.target.closest?.('#controls button');
   if (onButton && (event.key === ' ' || event.key === 'Enter') && !show.classList.contains('idle')) return;
   const action = keys[event.key] ?? keys[event.key.toLowerCase()];

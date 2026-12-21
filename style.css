@@ -190,7 +190,9 @@ input::placeholder { color: #0c2f3399; }
 @keyframes rise { from { translate: 0 5vh; opacity: 0; } }
 
 #finale { display: flex; flex-direction: column; gap: 3vh; padding: 5vh 4vw; overflow-y: auto; }
-#finale h1 { font-size: min(9vh, 6vw); }
+#finale header { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center; justify-content: space-between; }
+#finale h1 { font-size: min(9vh, 6vw); overflow-wrap: anywhere; }
+#finale .primary { text-decoration: none; white-space: nowrap; }
 #grid {
   --gap: 2.4vh;
   list-style: none;

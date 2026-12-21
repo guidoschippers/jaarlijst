@@ -49,7 +49,7 @@ Van elk nummer zie je eerst alleen het cijfer. Pas als jij verdergaat, verschijn
 | P | Pauzeren en weer afspelen |
 | F | Volledig scherm |
 
-Beweeg de muis om de knoppen te zien.
+Beweeg de muis om de knoppen te zien. In het overzicht aan het eind staat een link die de playlist in Spotify opent.
 
 Sluit voor beeld en geluid op de tv de laptop aan met HDMI. Bij "Geluid uit" kun je ook een ander apparaat kiezen waar Spotify op draait, zoals een speaker. Staat het er niet bij, open daar dan eerst Spotify en klik op Ververs.
 
