@@ -1,6 +1,7 @@
 import * as spotify from './spotify.js';
-import { Player, BrowserBackend, DeviceBackend, DemoBackend } from './player.js';
-import { demoPlaylist } from './demo.js';
+import { Player, BrowserBackend, DeviceBackend, DemoBackend, wholeAlbum } from './player.js';
+import { groupAlbums, prepareAlbums } from './albums.js';
+import { demoPlaylist, demoAlbumPlaylist } from './demo.js';
 import { qrSvg } from './qr.js';
 
 const { store } = spotify;
@@ -14,12 +15,14 @@ const browserBackend = new BrowserBackend();
 // Eerst de terugkeer van Spotify verwerken: dat zet het adres van de playlist terug.
 const loginError = await spotify.finishLogin().then(() => '', (error) => error.message);
 
-// Het adres is playlist?<playlist-ID>&order=<volgorde>
+// Het adres is playlist?<playlist-ID>&order=<volgorde>, met &albums erachter voor de albumweergave
 const query = new URLSearchParams(location.search);
 const demo = query.has('demo');
 const playlistId = demo ? null : location.search.match(/^\?([A-Za-z0-9]{22})(?![A-Za-z0-9])/)?.[1] ?? null;
 
 let playlist = null;
+let albumMode = query.has('albums');
+let items = []; // wat er gepresenteerd wordt: de nummers, of de albums
 
 // ==================== Startscherm ====================
 
@@ -47,25 +50,43 @@ function showSetup() {
 
 function usePlaylist(loaded) {
   playlist = loaded;
-  const count = playlist.tracks.length;
   setImage($('found-cover'), playlist.cover);
   showName(playlist.name);
   $('found-owner').textContent = madeBy();
-  $('found-count').textContent = count === 1 ? '1 nummer' : `${count} nummers`;
+  useItems();
+}
+
+const amount = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+
+function useItems() {
+  if (albumMode) {
+    playlist.grouped ??= groupAlbums(playlist.tracks);
+    items = playlist.grouped.albums;
+  } else {
+    items = playlist.tracks;
+  }
+  const count = items.length;
+  const loose = albumMode ? playlist.grouped.loose : 0;
+  $('found-count').textContent = albumMode
+    ? amount(count, 'album', 'albums') + (count && loose ? `, ${amount(loose, 'los nummer', 'losse nummers')} overgeslagen` : '')
+    : amount(count, 'nummer', 'nummers');
+  message(count ? '' : 'Er staan geen albums in deze playlist.');
   $('order-down').textContent = `${count} → 1`;
   $('order-up').textContent = `1 → ${count}`;
-  $('start').disabled = false;
+  $('start').disabled = !count;
   updateResume();
-  playlist.tracks.forEach(prepareTrack);
+  items.forEach(prepareCover);
+  if (albumMode) prepareAlbums(sequence(chosenOrder()));
 }
 
 function updateResume() {
   const saved = store.get('progress');
-  const usable = playlist && saved?.id === playlist.id && saved.step > 0 && saved.step <= playlist.tracks.length * 2;
+  const usable = playlist && saved?.id === playlist.id && Boolean(saved.albums) === albumMode
+    && saved.step > 0 && saved.step <= items.length * 2;
   $('resume').hidden = !usable;
   if (!usable) return;
   const index = Math.floor((saved.step - 1) / 2);
-  $('resume').textContent = `Verder bij nummer ${numberAt(index, sequence(saved.order), saved.order)}`;
+  $('resume').textContent = `Verder bij ${albumMode ? 'album' : 'nummer'} ${numberAt(index, sequence(saved.order), saved.order)}`;
 }
 
 async function fillDevices() {
@@ -90,9 +111,11 @@ $('retry').onclick = () => location.reload();
 $('refresh-devices').onclick = fillDevices;
 // Het adres volgt de keuze, zodat je het altijd zo kunt delen.
 $('choose').onchange = (event) => {
-  if (event.target.name === 'order') {
-    history.replaceState(null, '', `playlist?${demo ? 'demo' : playlistId}&order=${chosenOrder()}`);
-  }
+  if (!['order', 'albums'].includes(event.target.name)) return;
+  albumMode = $('albums').checked;
+  history.replaceState(null, '', `playlist?${demo ? 'demo' : playlistId}&order=${chosenOrder()}${albumMode ? '&albums' : ''}`);
+  if (demo) usePlaylist(albumMode ? demoAlbumPlaylist : demoPlaylist);
+  else if (playlist) useItems();
 };
 $('choose').onsubmit = (event) => {
   event.preventDefault();
@@ -142,8 +165,8 @@ const isByDate = (direction) => direction === 'oldest' || direction === 'newest'
 
 function sequence(direction) {
   const list = isByDate(direction)
-    ? playlist.tracks.toSorted((a, b) => Date.parse(a.addedAt ?? '1970-01-01') - Date.parse(b.addedAt ?? '1970-01-01'))
-    : playlist.tracks;
+    ? items.toSorted((a, b) => Date.parse(a.addedAt ?? '1970-01-01') - Date.parse(b.addedAt ?? '1970-01-01'))
+    : items;
   return direction === 'down' || direction === 'newest' ? list.toReversed() : list;
 }
 
@@ -171,7 +194,9 @@ function openShow(direction, backend, firstStep) {
   $('intro-owner').textContent = madeBy();
   $('intro-order').textContent = order === 'oldest' ? 'Van eerst naar laatst toegevoegd'
     : order === 'newest' ? 'Van laatst naar eerst toegevoegd'
-    : `Van nummer ${tracks[0].rank} naar nummer ${tracks.at(-1).rank}`;
+    : `Van ${albumMode ? 'album' : 'nummer'} ${tracks[0].rank} naar ${albumMode ? 'album' : 'nummer'} ${tracks.at(-1).rank}`;
+  show.classList.toggle('albums', albumMode);
+  $('open-album').hidden = demo;
   buildGrid();
 
   $('setup').hidden = true;
@@ -193,7 +218,7 @@ function closeShow() {
 
 function go(target) {
   step = Math.max(0, Math.min(lastStep(), target));
-  store.set('progress', { id: playlist.id, order, step });
+  store.set('progress', { id: playlist.id, order, step, albums: albumMode });
   toast('');
 
   const screen = step === 0 ? 'intro' : step === lastStep() ? 'finale' : 'track';
@@ -232,6 +257,8 @@ function showTrack(track, rank, changedScreen) {
     $('cover').alt = `Hoes van ${track.title}`;
     $('title').textContent = track.title;
     $('artist').textContent = track.artist;
+    $('now').textContent = '';
+    if (track.isAlbum) $('open-album').href = `https://open.spotify.com/album/${track.id}`;
   }
   show.classList.toggle('revealed', reveal);
   show.classList.remove('running');
@@ -239,10 +266,31 @@ function showTrack(track, rank, changedScreen) {
 
   if (reveal) {
     fitTitle();
-    player.play(track);
+    if (track.isAlbum) playAlbum(track, false);
+    else player.play(track);
   } else {
     player.stop();
   }
+}
+
+// Speelt van een album het best beluisterde nummer, of het hele album.
+let whole = false;
+
+async function playAlbum(album, all) {
+  whole = all;
+  $('whole').textContent = all ? 'Speel alleen het beste nummer' : 'Speel hele album';
+  const [current, atStep] = [player, step];
+  // Meestal is het beste nummer allang bekend; anders wacht de muziek er even op.
+  await Promise.race([album.ready, new Promise((resolve) => setTimeout(resolve, 3000))]);
+  if (player !== current || step !== atStep || whole !== all) return;
+  player.play(all ? wholeAlbum(album) : album.best ?? album.tracks[0]);
+}
+
+function nowPlaying() {
+  const { track } = player;
+  if (!track) return '';
+  if (track.parts) return `${player.part + 1} van ${track.parts.length}: ${track.parts[player.part].title}`;
+  return tracks.some((album) => album.best === track) ? `Best beluisterd: ${track.title}` : track.title;
 }
 
 const isPortrait = () => innerHeight > innerWidth;
@@ -291,11 +339,15 @@ function drawProgress() {
   const label = reveal && !player.playing ? 'Speel af' : 'Pauze';
   if (label !== shownLabel) $('toggle').querySelector('span').textContent = shownLabel = label;
   $('toggle').disabled = !reveal;
+  if (albumMode && reveal) {
+    const now = nowPlaying();
+    if (now && $('now').textContent !== now) $('now').textContent = now;
+  }
   requestAnimationFrame(drawProgress);
 }
 
 function buildGrid() {
-  const list = isByDate(order) ? tracks : playlist.tracks;
+  const list = isByDate(order) ? tracks : items;
   const count = list.length;
   const columns = Math.max(1, Math.min(6, Math.round(Math.sqrt(count * (demo ? 1.2 : 0.75)))));
   $('grid').style.setProperty('--cols', columns);
@@ -328,6 +380,10 @@ $('next').onclick = () => go(step + 1);
 $('toggle').onclick = () => player.toggle();
 $('fullscreen').onclick = toggleFullscreen;
 $('quit').onclick = closeShow;
+$('whole').onclick = (event) => {
+  playAlbum(tracks[step / 2 - 1], !whole);
+  if (event.detail) $('whole').blur(); // na een muisklik blijft de spatiebalk pauzeren
+};
 
 // Klikken op het scherm gaat verder, behalve tijdens een nummer: zo skipt niemand per ongeluk.
 show.onclick = (event) => {
@@ -342,13 +398,14 @@ const keys = {
   Enter: () => { if (!isReveal()) go(step + 1); },
   ' ': () => (isReveal() ? player.toggle() : go(step + 1)),
   p: () => { if (isReveal()) player.toggle(); },
+  a: () => { if (albumMode && isReveal()) $('whole').click(); },
   f: toggleFullscreen,
 };
 
 addEventListener('keydown', (event) => {
   if (!player || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.target.closest?.('a') && event.key === 'Enter') return; // Enter opent de link
-  const onButton = event.target.closest?.('#controls button');
+  const onButton = event.target.closest?.('#controls button, #whole');
   if (onButton && (event.key === ' ' || event.key === 'Enter') && !show.classList.contains('idle')) return;
   const action = keys[event.key] ?? keys[event.key.toLowerCase()];
   if (!action) return;
@@ -392,7 +449,8 @@ function setImage(image, url) {
 }
 
 // Laadt de hoes alvast en haalt er de achtergrondkleur uit.
-function prepareTrack(track) {
+function prepareCover(track) {
+  if (track.colors) return;
   track.colors = colorsFor([(track.rank * 47) % 360, 0.55, 0.4]);
   if (!track.cover) return;
   const image = new Image();
@@ -469,11 +527,12 @@ async function init() {
   document.fonts.load('900 100px "Big Shoulders Display"', '0').catch(() => {}).finally(measureNumber);
   const order = ORDERS.includes(query.get('order')) ? query.get('order') : 'down';
   document.querySelector(`[name=order][value=${order}]`).checked = true;
+  $('albums').checked = albumMode;
   showSetup();
 
   if (demo) {
     $('choose').hidden = false;
-    return usePlaylist(demoPlaylist);
+    return usePlaylist(albumMode ? demoAlbumPlaylist : demoPlaylist);
   }
   if (!playlistId) {
     showName('Jaarlijst');
@@ -495,7 +554,6 @@ async function init() {
   message('Nummers ophalen…');
   try {
     usePlaylist(await spotify.loadPlaylist(playlistId));
-    message('');
   } catch (error) {
     await preview;
     message(error.message);

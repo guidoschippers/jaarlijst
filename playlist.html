@@ -45,6 +45,8 @@
         </div>
       </fieldset>
 
+      <label class="check"><input type="checkbox" name="albums" id="albums"><span>Playlist bevat alleen albums</span></label>
+
       <div class="field" id="device-field">
         <label for="device">Geluid uit</label>
         <div class="row">
@@ -84,6 +86,11 @@
       <div class="names" id="names">
         <h2 id="title"></h2>
         <p id="artist"></p>
+        <p id="now"></p>
+      </div>
+      <div id="album-actions">
+        <button type="button" class="small" id="whole"></button>
+        <a class="small" id="open-album" target="_blank" rel="noopener">Open in Spotify</a>
       </div>
     </div>
   </section>

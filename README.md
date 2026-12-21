@@ -19,6 +19,14 @@ De site slaat zelf geen playlists op. De nummers komen rechtstreeks van Spotify,
 
 Bij een volgorde op datum tellen de cijfers gewoon op vanaf 1.
 
+## Albums
+
+Vink **Playlist bevat alleen albums** aan als de playlist uit complete albums bestaat. De link krijgt dan `&albums` erachter, en je presenteert album voor album in plaats van nummer voor nummer. De volgorde werkt hetzelfde: een album staat op de plek van zijn eerste nummer in de playlist, of op de datum waarop het is toegevoegd.
+
+- Losse nummers tussen de albums worden overgeslagen. Een album telt mee als minstens de helft van de nummers in de playlist staat. Staat er van geen enkel album zoveel in, dan tellen alle albums mee.
+- Bij elk album speelt het best beluisterde nummer. Spotify geeft die cijfers niet meer door, dus ze komen van Deezer. De browser zoekt daar op artiest en albumnaam. Kent Deezer het album niet, dan speelt het eerste nummer.
+- Met **Speel hele album** (of toets A) speelt het hele album af. **Open in Spotify** opent het album in Spotify zelf.
+
 ## Wie kan inloggen
 
 Een gewone Spotify-app laat naast de eigenaar maximaal vijf mensen inloggen. Voeg ze toe in het [Spotify-dashboard](https://developer.spotify.com/dashboard) onder **User Management**. Om iedereen toe te laten moet een ingeschreven bedrijf de Business-toegang aanvragen bij Spotify.
@@ -47,6 +55,7 @@ Van elk nummer zie je eerst alleen het cijfer. Pas als jij verdergaat, verschijn
 | ← of Page Up | Terug |
 | Spatie | Onthullen, of pauzeren tijdens een nummer |
 | P | Pauzeren en weer afspelen |
+| A | Bij een album: het hele album of alleen het beste nummer |
 | F | Volledig scherm |
 
 Beweeg de muis om de knoppen te zien. In het overzicht aan het eind staan een QR-code en een knop die de playlist in Spotify openen.
@@ -59,6 +68,7 @@ Sluit voor beeld en geluid op de tv de laptop aan met HDMI. Bij "Geluid uit" kun
 - `playlist.html`, `app.js`: de playlist openen en presenteren
 - `player.js`: afspelen in de browser of op een ander apparaat
 - `spotify.js`: inloggen en de Spotify Web API
+- `albums.js`: nummers samenvoegen tot albums en het best beluisterde nummer zoeken
 - `qr.js`: de QR-code in het eindoverzicht
 - `config.js`: de Client ID
 - `demo.js`: verzonnen playlist voor de demo

@@ -30,6 +30,12 @@ export class Player {
     return this.#position + (this.playing ? performance.now() - this.#since : 0);
   }
 
+  // Bij een heel album: het nummer dat nu speelt.
+  get part() {
+    const parts = this.track?.parts;
+    return parts ? Math.max(0, parts.findLastIndex((part) => part.from <= this.position)) : 0;
+  }
+
   get progress() {
     return this.track ? Math.min(1, this.position / this.track.duration) : 0;
   }
@@ -114,10 +120,14 @@ export class Player {
     if (!state || seq !== this.#seq || !this.#started) return;
 
     // Spotify kan een andere uitgave van hetzelfde nummer afspelen, dus de titel telt ook.
-    const same = state.uri === track.uri || state.title === track.title;
+    const matches = (part) => state.uri === part.uri || state.title === part.title;
+    const playing = track.parts
+      ? track.parts.find((part) => part.uri === state.uri) ?? track.parts.find(matches)
+      : matches(track) && { from: 0 };
+    const same = Boolean(playing);
     const nearEnd = this.position > track.duration - 8000;
     if (nearEnd && (!same || (!state.playing && state.position < 1000))) return this.#finish();
-    if (same) this.#set(state.playing, state.position);
+    if (same) this.#set(state.playing, playing.from + state.position);
     else this.#set(false, this.position);
   }
 
@@ -263,11 +273,27 @@ export class DeviceBackend {
   destroy() { return this.pause(); }
 }
 
-function startPlayback(deviceId, track) {
-  return api(`/me/player/play?device_id=${encodeURIComponent(deviceId)}`, {
-    method: 'PUT',
-    body: { uris: [track.uri], position_ms: 0 },
+// Een heel album, als één lang nummer. Elk deel weet waar het begint.
+export function wholeAlbum(album) {
+  let duration = 0;
+  const parts = album.tracks.map(({ uri, title, duration: length }) => {
+    const part = { uri, title, from: duration };
+    duration += length;
+    return part;
   });
+  return { uri: `spotify:album:${album.id}`, title: album.title, duration, parts, local: false };
+}
+
+async function startPlayback(deviceId, track) {
+  const device = encodeURIComponent(deviceId);
+  await api(`/me/player/play?device_id=${device}`, {
+    method: 'PUT',
+    body: track.parts
+      ? { context_uri: track.uri, offset: { position: 0 }, position_ms: 0 }
+      : { uris: [track.uri], position_ms: 0 },
+  });
+  // Een album hoort op volgorde, ook als shuffle nog aanstond.
+  if (track.parts) api(`/me/player/shuffle?state=false&device_id=${device}`, { method: 'PUT' }).catch(() => {});
 }
 
 // ---------- Demo, zonder geluid ----------

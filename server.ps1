@@ -13,6 +13,7 @@ $files = @{
     '/demo.js'    = @('demo.js',    'text/javascript; charset=utf-8')
     '/home.js'    = @('home.js',    'text/javascript; charset=utf-8')
     '/qr.js'      = @('qr.js',      'text/javascript; charset=utf-8')
+    '/albums.js'  = @('albums.js',  'text/javascript; charset=utf-8')
     '/config.js'  = @('config.js',  'text/javascript; charset=utf-8')
 }
 

@@ -217,6 +217,15 @@ export async function loadPlaylist(id) {
       cover: (item.album?.images ?? item.images ?? [])[0]?.url ?? null,
       duration: item.duration_ms,
       addedAt,
+      album: item.album?.id ? {
+        id: item.album.id,
+        name: item.album.name,
+        artist: (item.album.artists ?? item.artists ?? []).map((a) => a.name).filter(Boolean).join(', '),
+        total: item.album.total_tracks,
+        type: item.album.album_type,
+      } : null,
+      disc: item.disc_number ?? 1,
+      trackNumber: item.track_number ?? 0,
       local: Boolean(item.is_local) || item.uri.startsWith('spotify:local:'),
     }));
   if (!tracks.length) throw new SpotifyError('Er staan geen nummers in deze playlist.');

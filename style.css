@@ -59,7 +59,7 @@ label, legend { display: block; font-weight: 600; margin-bottom: .4rem; padding:
 .field { margin-bottom: 1.5rem; }
 .row { display: flex; gap: .5rem; }
 
-input:not([type=radio]), select {
+input:not([type=radio], [type=checkbox]), select {
   width: 100%;
   min-width: 0;
   padding: .8rem 1rem;
@@ -102,6 +102,9 @@ input::placeholder { color: #0c2f3399; }
 .order label:hover span { border-color: var(--ink); }
 .order input:checked + span { background: var(--ink); border-color: var(--ink); color: #0c2f33; }
 .order input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.check { display: flex; gap: .7rem; align-items: center; margin-bottom: 1.5rem; cursor: pointer; }
+.check input { flex: none; width: 1.4rem; height: 1.4rem; margin: 0; accent-color: var(--accent); }
 
 .actions { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; }
 #login-screen { min-height: 100vh; display: grid; place-content: center; justify-items: center; padding: 1.5rem; text-align: center; }
@@ -182,6 +185,14 @@ input::placeholder { color: #0c2f3399; }
 .names { min-height: 0; max-height: 32vh; }
 .names h2 { font-size: var(--title, 12vh); overflow-wrap: break-word; }
 .names p { font-size: min(4.4vh, 3vw); font-weight: 500; line-height: 1.25; margin-top: 1.5vh; }
+
+/* Een album heeft onder de titel nog het nummer dat speelt en twee knoppen. */
+#now, #album-actions { display: none; }
+#show.albums .reveal { gap: 3vh; }
+#show.albums .reveal img { width: min(40vh, 45vw); }
+#show.albums #now { display: block; min-height: 1.25em; font-size: min(3.2vh, 2.2vw); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#show.albums #album-actions { display: flex; flex-wrap: wrap; gap: 1rem; }
+#album-actions .small { text-decoration: none; }
 
 #show.revealed .reveal img { animation: cover .9s .15s var(--ease) backwards; }
 #show.revealed .names h2 { animation: rise .7s .55s var(--ease) backwards; }
@@ -274,6 +285,9 @@ kbd { font: 600 .8rem/1 var(--text); padding: .25rem .4rem; border-radius: 3px; 
   .reveal img { width: min(34vh, 86vw); }
   .names { max-height: 20vh; }
   .names p { font-size: min(2.6vh, 5vw); margin-top: .8vh; }
+  #show.albums .reveal { gap: 2vh; }
+  #show.albums .reveal img { width: min(28vh, 86vw); }
+  #show.albums #now { font-size: min(2.2vh, 4.4vw); }
 
   #finale { grid-template: 'name' auto 'follow' auto 'list' auto / minmax(0, 1fr); padding: 4vh 6vw 12vh; }
   /* Op een telefoon tik je op de knop; je eigen scherm scannen kan niet. */

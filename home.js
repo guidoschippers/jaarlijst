@@ -7,7 +7,7 @@ let id = null;
 
 function updateLink() {
   const order = new FormData($('make')).get('order');
-  $('link').value = `${BASE_URL}playlist?${id}&order=${order}`;
+  $('link').value = `${BASE_URL}playlist?${id}&order=${order}${$('albums').checked ? '&albums' : ''}`;
   $('copy').textContent = 'Kopieer';
 }
 
@@ -35,7 +35,7 @@ async function choose() {
 }
 
 $('url').oninput = choose;
-$('make').onchange = (event) => { if (event.target.name === 'order') updateLink(); };
+$('make').onchange = (event) => { if (['order', 'albums'].includes(event.target.name)) updateLink(); };
 $('make').onsubmit = (event) => {
   event.preventDefault();
   if (id && !$('found').hidden) location.assign($('link').value);

@@ -49,3 +49,32 @@ export const demoPlaylist = {
     local: false,
   })),
 };
+
+const albums = [
+  ['Huizen aan het Water', 'Noordkade', ['Sluis', 'Laatste Tram', 'Kade 9', 'Hoogtij']],
+  ['Glass Harbour', 'Mira Vale', ['Glass Harbour', 'Undertow', 'Lanterns', 'Salt', 'Home by Six']],
+  ['Zondagen', 'De Buren', ['Koffie', 'Heg', 'Zondag in Maart', 'Verjaardag']],
+  ['Taking the Long Way Home', 'The Paper Lanterns', ['Exit 14', 'Motel Pool', 'Never Really Lost', 'Porch Light']],
+  ['Nachtwinkel', 'KASSA 4', ['Neon', 'Wisselgeld', 'Bon?', 'Statiegeld']],
+];
+
+// Verzonnen playlist met complete albums, voor de albumweergave.
+export const demoAlbumPlaylist = {
+  ...demoPlaylist,
+  id: 'demo-albums',
+  name: 'Demo: mijn beste albums',
+  cover: cover('#1b998b', '#f7f3d7', 'waves'),
+  tracks: albums.flatMap(([name, artist, titles], a) => titles.map((title, t) => ({
+    uri: `demo:album:${a}:${t}`,
+    title,
+    artist,
+    cover: cover(...songs[a].slice(2)),
+    duration: 30_000,
+    popularity: titles.length - Math.abs(t - (a % titles.length)),
+    addedAt: new Date(Date.UTC(2026, (a * 7) % 12, 1 + t)).toISOString(),
+    album: { id: `demo${a}`, name, artist, total: titles.length, type: 'album' },
+    disc: 1,
+    trackNumber: t + 1,
+    local: false,
+  }))),
+};
