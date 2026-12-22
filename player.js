@@ -14,7 +14,7 @@ export class Player {
   #backend;
   #position = 0;
   #since = 0;
-  #startedAt = 0;
+  #changedAt = 0; // vlak na starten of springen loopt het antwoord van Spotify nog achter
   #started = false;
   #lastRead = 0;
   #seq = 0; // loopt op bij elke opdracht, zodat late antwoorden genegeerd worden
@@ -52,7 +52,7 @@ export class Player {
       await this.#backend.start(track);
       if (!current()) return;
       this.#started = true;
-      this.#startedAt = performance.now();
+      this.#changedAt = performance.now();
       this.#set(true, 0);
     });
   }
@@ -71,6 +71,28 @@ export class Player {
     const resume = !this.playing;
     this.#set(resume, this.position);
     return this.#run(() => (resume ? this.#backend.resume() : this.#backend.pause()));
+  }
+
+  // Springt naar een deel van het nummer: 0 is het begin, 1 het einde.
+  seek(progress) {
+    const { track } = this;
+    if (!track || !this.#started) return;
+    const before = this.part;
+    // Niet helemaal tot het einde, anders is het nummer meteen afgelopen.
+    this.#set(this.playing, Math.round(Math.max(0, Math.min(progress * track.duration, track.duration - 3000))));
+    const position = this.#position;
+    const part = track.parts?.[this.part];
+    const offset = position - (part?.from ?? 0);
+    const otherPart = this.part !== before;
+    this.#changedAt = performance.now();
+    return this.#run(async (current) => {
+      // Bij een heel album kan het een ander nummer zijn; dat begint dan ook te spelen.
+      if (otherPart) await this.#backend.start(track, { uri: part.uri, offset });
+      else await this.#backend.seek(offset);
+      if (!current()) return;
+      this.#changedAt = performance.now();
+      if (otherPart) this.#set(true, position);
+    });
   }
 
   destroy() {
@@ -113,7 +135,7 @@ export class Player {
     if (this.playing && this.position >= track.duration - 500) return this.#finish();
 
     const now = performance.now();
-    if (now - this.#startedAt < 1500 || now - this.#lastRead < this.#backend.readEvery) return;
+    if (now - this.#changedAt < 1500 || now - this.#lastRead < this.#backend.readEvery) return;
     this.#lastRead = now;
     const seq = this.#seq;
     const state = await this.#backend.read().catch(() => null);
@@ -199,12 +221,12 @@ export class BrowserBackend {
     this.#sdk?.activateElement();
   }
 
-  async start(track) {
+  async start(track, from) {
     await this.connect();
     await this.#sdk.setVolume(1);
     for (let attempt = 0; ; attempt++) {
       try {
-        return await startPlayback(this.#deviceId, track);
+        return await startPlayback(this.#deviceId, track, from);
       } catch (error) {
         // Een net verbonden speler is soms nog niet bekend bij Spotify.
         if (error.status !== 404 || attempt === 3) throw error;
@@ -224,6 +246,7 @@ export class BrowserBackend {
 
   pause() { return this.#sdk.pause(); }
   resume() { return this.#sdk.resume(); }
+  seek(position) { return this.#sdk.seek(position); }
 
   async read() {
     const state = await this.#sdk.getCurrentState();
@@ -246,9 +269,9 @@ export class DeviceBackend {
   async connect() {}
   unlock() {}
 
-  async start(track) {
+  async start(track, from) {
     try {
-      await startPlayback(this.deviceId, track);
+      await startPlayback(this.deviceId, track, from);
     } catch (error) {
       if (error.status !== 404) throw error;
       throw new SpotifyError('Het gekozen apparaat is niet bereikbaar. Open Spotify daar even en druk op P.', 404);
@@ -262,6 +285,9 @@ export class DeviceBackend {
   }
   stop() { return this.pause(); }
   resume() { return api(`/me/player/play?device_id=${encodeURIComponent(this.deviceId)}`, { method: 'PUT' }); }
+  seek(position) {
+    return api(`/me/player/seek?position_ms=${position}&device_id=${encodeURIComponent(this.deviceId)}`, { method: 'PUT' });
+  }
 
   async read() {
     const state = await api('/me/player');
@@ -284,12 +310,13 @@ export function wholeAlbum(album) {
   return { uri: `spotify:album:${album.id}`, title: album.title, duration, parts, local: false };
 }
 
-async function startPlayback(deviceId, track) {
+// Met from begint een heel album bij een ander nummer: { uri, offset in ms }.
+async function startPlayback(deviceId, track, from) {
   const device = encodeURIComponent(deviceId);
   await api(`/me/player/play?device_id=${device}`, {
     method: 'PUT',
     body: track.parts
-      ? { context_uri: track.uri, offset: { position: 0 }, position_ms: 0 }
+      ? { context_uri: track.uri, offset: from ? { uri: from.uri } : { position: 0 }, position_ms: from?.offset ?? 0 }
       : { uris: [track.uri], position_ms: 0 },
   });
   // Een album hoort op volgorde, ook als shuffle nog aanstond.
@@ -306,6 +333,7 @@ export class DemoBackend {
   async stop() {}
   async pause() {}
   async resume() {}
+  async seek() {}
   async read() { return null; }
   async destroy() {}
 }

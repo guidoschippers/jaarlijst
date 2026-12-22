@@ -117,6 +117,7 @@ $('choose').onchange = (event) => {
   if (demo) usePlaylist(albumMode ? demoAlbumPlaylist : demoPlaylist);
   else if (playlist) useItems();
 };
+$('auto').onchange = () => store.set('auto', $('auto').checked);
 $('choose').onsubmit = (event) => {
   event.preventDefault();
   if (playlist) start(chosenOrder(), 0);
@@ -160,6 +161,17 @@ let tracks = [];
 let order = 'down';
 let step = 0;
 
+// Automatisch afspelen: de opening en elk cijfer blijven even staan en gaan dan vanzelf verder.
+const INTRO_TIME = 5000;
+const NUMBER_TIME = 3000;
+let auto = false;
+let autoTimer;
+
+function continueAfter(time) {
+  clearTimeout(autoTimer);
+  if (auto) autoTimer = setTimeout(() => go(step + 1), time);
+}
+
 // Volgordes: 'down' en 'up' volgen de plek in de playlist, 'oldest' en 'newest' de datum van toevoegen.
 const isByDate = (direction) => direction === 'oldest' || direction === 'newest';
 
@@ -179,9 +191,13 @@ const isReveal = () => step > 0 && step < lastStep() && step % 2 === 0;
 function openShow(direction, backend, firstStep) {
   order = direction;
   tracks = sequence(order);
+  auto = $('auto').checked;
   player = new Player(backend);
   player.onEnd = () => go(step + 1);
-  player.onError = (error) => toast(`Afspelen lukt niet. ${error.message}`);
+  player.onError = (error) => {
+    toast(`Afspelen lukt niet. ${error.message}`);
+    if (player.track?.local) continueAfter(NUMBER_TIME); // een lokaal bestand speelt nooit, dus sla het over
+  };
 
   setImage($('intro-cover'), playlist.cover);
   $('follow').hidden = demo;
@@ -207,6 +223,7 @@ function openShow(direction, backend, firstStep) {
 }
 
 function closeShow() {
+  clearTimeout(autoTimer);
   player.destroy();
   player = null;
   delete show.dataset.screen;
@@ -220,6 +237,7 @@ function go(target) {
   step = Math.max(0, Math.min(lastStep(), target));
   store.set('progress', { id: playlist.id, order, step, albums: albumMode });
   toast('');
+  clearTimeout(autoTimer);
 
   const screen = step === 0 ? 'intro' : step === lastStep() ? 'finale' : 'track';
   const changedScreen = show.dataset.screen !== screen;
@@ -237,6 +255,7 @@ function go(target) {
   $('prev').disabled = step === 0;
   $('next').disabled = step === lastStep();
   $('next').querySelector('span').textContent = step % 2 === 1 && screen === 'track' ? 'Onthul' : 'Volgende';
+  if (screen !== 'finale' && !isReveal()) continueAfter(step === 0 ? INTRO_TIME : NUMBER_TIME);
 }
 
 function showTrack(track, rank, changedScreen) {
@@ -328,6 +347,13 @@ function measureNumber() {
   inkTop = (baseline + m.actualBoundingBoxAscent) / 100;
 }
 
+// Hoe ver het nummer is als het cijfer tot deze hoogte op het scherm gevuld is.
+function progressAt(y) {
+  const box = $('number').getBoundingClientRect();
+  const fill = (box.bottom - y) / box.height;
+  return Math.max(0, Math.min(1, (fill - inkBottom) / (inkTop - inkBottom)));
+}
+
 let shownLabel = '';
 
 function drawProgress() {
@@ -388,8 +414,11 @@ $('whole').onclick = (event) => {
 };
 
 // Klikken op het scherm gaat verder, behalve tijdens een nummer: zo skipt niemand per ongeluk.
+// Dan springt een klik op het cijfer naar die plek in het nummer.
 show.onclick = (event) => {
-  if (!event.target.closest('#controls, a') && !isReveal()) go(step + 1);
+  if (event.target.closest('#controls, a')) return;
+  if (!isReveal()) go(step + 1);
+  else if (event.target === $('number') && event.detail < 2) player.seek(progressAt(event.clientY));
 };
 
 const keys = {
@@ -530,6 +559,7 @@ async function init() {
   const order = ORDERS.includes(query.get('order')) ? query.get('order') : 'down';
   document.querySelector(`[name=order][value=${order}]`).checked = true;
   $('albums').checked = albumMode;
+  $('auto').checked = Boolean(store.get('auto'));
   showSetup();
 
   if (demo) {

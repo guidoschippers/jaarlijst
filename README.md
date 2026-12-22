@@ -49,6 +49,10 @@ Dubbelklik op `Start jaarlijst.bat`. De site opent op http://127.0.0.1:8888. Laa
 
 Van elk nummer zie je eerst alleen het cijfer. Pas als jij verdergaat, verschijnen de hoes en titel en begint de muziek. Is een nummer afgelopen, dan verschijnt het volgende cijfer en blijft het stil tot jij verdergaat.
 
+Vink voor de start **Automatisch afspelen** aan om de hele playlist vanzelf te laten doorlopen. De opening blijft dan vijf seconden staan en elk cijfer drie seconden. Zelf verdergaan, teruggaan of pauzeren kan nog steeds. De keuze wordt onthouden op dit apparaat en zit niet in de deellink.
+
+Het cijfer loopt vol terwijl het nummer speelt. Klik erin om naar die plek te springen: op twee derde van de hoogte begint een nummer van 3 minuten bij 2:00.
+
 | Toets | Wat het doet |
 | --- | --- |
 | → of Page Down | Verder (ook met een presentatieklikker) |

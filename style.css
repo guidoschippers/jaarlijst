@@ -155,6 +155,7 @@ input::placeholder { color: #0c2f3399; }
   font: 900 var(--size)/1 var(--display);
   font-variant-numeric: lining-nums;
   white-space: nowrap;
+  user-select: none;
   translate: -50% -50%;
   color: transparent;
   background: linear-gradient(to top, var(--ink) var(--p), color-mix(in oklab, var(--ink) 20%, var(--bg)) 0);
@@ -163,6 +164,7 @@ input::placeholder { color: #0c2f3399; }
   transition: left .9s var(--ease), scale .9s var(--ease), --p .9s var(--ease);
 }
 #show.revealed .number { left: 25vw; scale: var(--shrink); }
+#show.revealed:not(.idle) .number { cursor: pointer; }
 #show.running .number { transition: --p .3s linear; }
 .number.enter { animation: enter .8s var(--ease); }
 @keyframes enter { from { translate: -50% 60%; } }
