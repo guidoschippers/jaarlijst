@@ -207,11 +207,12 @@ input::placeholder { color: #0c2f3399; }
   grid-template: 'name follow' auto 'list follow' 1fr / minmax(0, 1fr) auto;
   gap: 3vh 4vw;
   align-items: start;
-  padding: 5vh 4vw;
+  padding: 5vh 4vw 12vh; /* onderaan staat de bediening */
   overflow-y: auto;
 }
 #grid { grid-area: list; }
-#finale h1 { grid-area: name; font-size: min(9vh, 6vw); overflow-wrap: anywhere; }
+#finale header { grid-area: name; }
+#finale h1 { font-size: min(9vh, 6vw); overflow-wrap: anywhere; }
 /* Groot genoeg om vanaf de bank te scannen. */
 #follow { grid-area: follow; position: sticky; top: 0; display: grid; gap: 2vh; justify-items: center; }
 #qr { width: min(42vh, 24vw); }
@@ -226,8 +227,11 @@ input::placeholder { color: #0c2f3399; }
   grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
   gap: var(--gap) 1.6vw;
 }
-#grid li { display: flex; gap: .8vw; align-items: center; min-width: 0; }
-#grid img { height: min(calc(70vh / var(--rows)), 8vw); aspect-ratio: 1; flex: none; }
+#finale header p { font-size: min(3vh, 2vw); font-weight: 600; margin-top: 1vh; }
+#grid li { min-width: 0; }
+#grid a { display: flex; gap: .8vw; align-items: center; text-decoration: none; }
+#grid a:hover strong { text-decoration: underline; }
+#grid img { height: min(calc(60vh / var(--rows)), 8vw); aspect-ratio: 1; flex: none; }
 #grid b { font: 900 min(5vh, 3vw)/1 var(--display); color: var(--accent); }
 #grid div { min-width: 0; line-height: 1.2; font-size: min(2.3vh, 1.35vw); }
 #grid strong, #grid span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
@@ -297,7 +301,8 @@ kbd { font: 600 .8rem/1 var(--text); padding: .25rem .4rem; border-radius: 3px; 
   #follow { position: static; justify-items: start; }
   #finale h1 { font-size: min(7vh, 11vw); }
   #grid { grid-template-columns: 1fr; gap: 1.2rem; }
-  #grid li { gap: .9rem; }
+  #finale header p { font-size: min(2.6vh, 5vw); }
+  #grid a { gap: .9rem; }
   #grid img { height: 4rem; }
   #grid b { font-size: 2.2rem; }
   #grid div { font-size: 1rem; }

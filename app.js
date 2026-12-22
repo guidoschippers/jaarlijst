@@ -226,7 +226,7 @@ function openShow(direction, backend, firstStep) {
     $('qr').innerHTML = qrSvg(link);
   }
   $('intro-name').textContent = $('finale-name').textContent = playlist.name;
-  $('intro-owner').textContent = madeBy();
+  $('intro-owner').textContent = $('finale-owner').textContent = madeBy();
   $('intro-order').textContent = order === 'oldest' ? 'Van eerst naar laatst toegevoegd'
     : order === 'newest' ? 'Van laatst naar eerst toegevoegd'
     : `Van ${albumMode ? 'album' : 'nummer'} ${tracks[0].rank} naar ${albumMode ? 'album' : 'nummer'} ${tracks.at(-1).rank}`;
@@ -296,7 +296,7 @@ function showTrack(track, rank, changedScreen) {
     $('title').textContent = track.title;
     $('artist').textContent = track.artist;
     $('now').textContent = '';
-    if (track.isAlbum) $('open-album').href = `https://open.spotify.com/album/${track.id}`;
+    if (track.isAlbum && !demo) $('open-album').href = spotifyLink(track);
   }
   show.classList.toggle('revealed', reveal);
   show.classList.remove('running');
@@ -395,6 +395,14 @@ function drawProgress() {
   requestAnimationFrame(drawProgress);
 }
 
+// Het adres van een nummer of album in Spotify. Lokale bestanden en de demo hebben er geen.
+function spotifyLink(track) {
+  if (demo || track.local) return null;
+  if (track.isAlbum) return `https://open.spotify.com/album/${track.id}`;
+  const [, type, id] = track.uri.split(':');
+  return `https://open.spotify.com/${type}/${id}`;
+}
+
 function buildGrid() {
   const list = isByDate(order) ? tracks : items;
   const count = list.length;
@@ -403,6 +411,7 @@ function buildGrid() {
   $('grid').style.setProperty('--rows', Math.min(6, Math.ceil(count / columns)) + 1);
   $('grid').replaceChildren(...list.map((track, index) => {
     const item = document.createElement('li');
+    const link = document.createElement('a');
     const image = document.createElement('img');
     const rank = document.createElement('b');
     const names = document.createElement('div');
@@ -414,7 +423,10 @@ function buildGrid() {
     title.textContent = track.title;
     artist.textContent = track.artist;
     names.append(title, artist);
-    item.append(image, rank, names);
+    link.append(image, rank, names);
+    const url = spotifyLink(track);
+    if (url) Object.assign(link, { href: url, target: '_blank', rel: 'noopener' });
+    item.append(link);
     return item;
   }));
 }

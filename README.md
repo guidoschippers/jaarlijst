@@ -62,7 +62,7 @@ Het cijfer loopt vol terwijl het nummer speelt. Klik erin om naar die plek te sp
 | A | Bij een album: het hele album of alleen het beste nummer |
 | F | Volledig scherm |
 
-Beweeg de muis om de knoppen te zien. In het overzicht aan het eind staan een QR-code en een knop die de playlist in Spotify openen.
+Beweeg de muis om de knoppen te zien. In het overzicht aan het eind staan een QR-code en een knop die de playlist in Spotify openen. Klik op een nummer of album om dat in Spotify te openen.
 
 Sluit voor beeld en geluid op de tv de laptop aan met HDMI. Bij "Geluid uit" kun je ook een ander apparaat kiezen waar Spotify op draait, zoals een speaker. Staat het er niet bij, open daar dan eerst Spotify en klik op Ververs.
 
