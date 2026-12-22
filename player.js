@@ -9,13 +9,17 @@ export class Player {
   track = null;
   playing = false;
   onEnd = () => {};
-  onError = () => {};
+  onStart = () => {};
+  onError = () => {}; // krijgt ook mee of het nummer al gestart was
+  onSeekError = () => {};
 
   #backend;
   #position = 0;
   #since = 0;
   #changedAt = 0; // vlak na starten of springen loopt het antwoord van Spotify nog achter
   #started = false;
+  #heardPart = 0; // het deel en de stand die Spotify als laatste bevestigde
+  #sounding = false;
   #lastRead = 0;
   #seq = 0; // loopt op bij elke opdracht, zodat late antwoorden genegeerd worden
   #queue = Promise.resolve();
@@ -50,10 +54,13 @@ export class Player {
         throw new SpotifyError('Dit is een lokaal bestand; dat kan Spotify hier niet afspelen.');
       }
       await this.#backend.start(track);
+      this.#heardPart = 0;
+      this.#sounding = true;
       if (!current()) return;
       this.#started = true;
       this.#changedAt = performance.now();
       this.#set(true, 0);
+      this.onStart();
     });
   }
 
@@ -70,29 +77,49 @@ export class Player {
     if (!this.#started) return this.play(this.track);
     const resume = !this.playing;
     this.#set(resume, this.position);
-    return this.#run(() => (resume ? this.#backend.resume() : this.#backend.pause()));
+    return this.#run(() => this.#resumeOrPause(resume));
   }
 
   // Springt naar een deel van het nummer: 0 is het begin, 1 het einde.
   seek(progress) {
-    const { track } = this;
+    const { track, playing, position: oldPosition, part: from } = this;
     if (!track || !this.#started) return;
-    const before = this.part;
+    const clickedAt = performance.now();
     // Niet helemaal tot het einde, anders is het nummer meteen afgelopen.
-    this.#set(this.playing, Math.round(Math.max(0, Math.min(progress * track.duration, track.duration - 3000))));
+    this.#set(playing, Math.round(Math.max(0, Math.min(progress * track.duration, track.duration - 3000))));
     const position = this.#position;
-    const part = track.parts?.[this.part];
-    const offset = position - (part?.from ?? 0);
-    const otherPart = this.part !== before;
-    this.#changedAt = performance.now();
+    const to = this.part;
+    // Bij een heel album kan het een ander nummer zijn; dat begint dan ook te spelen.
+    if (to !== from) this.#set(true, position);
+    this.#changedAt = clickedAt;
     return this.#run(async (current) => {
-      // Bij een heel album kan het een ander nummer zijn; dat begint dan ook te spelen.
-      if (otherPart) await this.#backend.start(track, { uri: part.uri, offset });
-      else await this.#backend.seek(offset);
+      const part = track.parts?.[to];
+      const offset = position - (part?.from ?? 0);
+      try {
+        if (to !== from || to !== this.#heardPart) {
+          await this.#backend.start(track, { uri: part.uri, offset });
+          this.#heardPart = to;
+          this.#sounding = true;
+          if (current()) this.#set(this.playing, position);
+        } else {
+          await this.#backend.seek(offset);
+        }
+      } catch (error) {
+        if (!current()) return;
+        // De muziek is gewoon doorgegaan waar die was.
+        this.#set(playing, oldPosition + (playing ? performance.now() - clickedAt : 0));
+        this.onSeekError(error);
+      }
       if (!current()) return;
       this.#changedAt = performance.now();
-      if (otherPart) this.#set(true, position);
+      // Een pauze of hervatting die door deze sprong is ingehaald, gebeurt alsnog.
+      if (this.playing !== this.#sounding) await this.#resumeOrPause(this.playing);
     });
+  }
+
+  async #resumeOrPause(resume) {
+    await (resume ? this.#backend.resume() : this.#backend.pause());
+    this.#sounding = resume;
   }
 
   destroy() {
@@ -121,7 +148,7 @@ export class Player {
       } catch (error) {
         if (!current()) return;
         this.#set(false, this.position);
-        this.onError(error);
+        this.onError(error, this.#started);
       }
     });
     return this.#queue;
@@ -151,6 +178,8 @@ export class Player {
     if (nearEnd && (!same || (!state.playing && state.position < 1000))) return this.#finish();
     if (same) this.#set(state.playing, playing.from + state.position);
     else this.#set(false, this.position);
+    this.#sounding = this.playing;
+    if (same && track.parts) this.#heardPart = track.parts.indexOf(playing);
   }
 
   #finish() {

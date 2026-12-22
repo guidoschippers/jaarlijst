@@ -164,13 +164,24 @@ let step = 0;
 // Automatisch afspelen: de opening en elk cijfer blijven even staan en gaan dan vanzelf verder.
 const INTRO_TIME = 5000;
 const NUMBER_TIME = 3000;
+const MAX_FAILURES = 3; // zoveel nummers op rij die niet starten: dan ligt het niet aan het nummer
 let auto = false;
 let autoTimer;
+let failures = 0;
+let autoRevealedAt = -Infinity;
 
 function continueAfter(time) {
   clearTimeout(autoTimer);
-  if (auto) autoTimer = setTimeout(() => go(step + 1), time);
+  if (!auto) return;
+  autoTimer = setTimeout(() => {
+    go(step + 1);
+    if (isReveal()) autoRevealedAt = performance.now();
+  }, time);
 }
+
+// Wie net na een automatische onthulling klikt of drukt, wilde zelf onthullen en niet verder.
+const justRevealed = () => isReveal() && performance.now() - autoRevealedAt < 800;
+const next = () => { if (!justRevealed()) go(step + 1); };
 
 // Volgordes: 'down' en 'up' volgen de plek in de playlist, 'oldest' en 'newest' de datum van toevoegen.
 const isByDate = (direction) => direction === 'oldest' || direction === 'newest';
@@ -192,11 +203,19 @@ function openShow(direction, backend, firstStep) {
   order = direction;
   tracks = sequence(order);
   auto = $('auto').checked;
+  failures = 0;
   player = new Player(backend);
   player.onEnd = () => go(step + 1);
-  player.onError = (error) => {
+  player.onStart = () => { failures = 0; };
+  player.onError = (error, started) => {
     toast(`Afspelen lukt niet. ${error.message}`);
-    if (player.track?.local) continueAfter(NUMBER_TIME); // een lokaal bestand speelt nooit, dus sla het over
+    // Sla een nummer dat niet start over. Een lokaal bestand speelt nooit, dus dat telt niet als storing.
+    if (!started && (player.track?.local || ++failures < MAX_FAILURES)) continueAfter(NUMBER_TIME);
+  };
+  player.onSeekError = (error) => {
+    const text = `Springen lukt niet. ${error.message}`;
+    toast(text);
+    setTimeout(() => { if ($('toast').textContent === text) toast(''); }, 5000);
   };
 
   setImage($('intro-cover'), playlist.cover);
@@ -348,9 +367,11 @@ function measureNumber() {
 }
 
 // Hoe ver het nummer is als het cijfer tot deze hoogte op het scherm gevuld is.
+// Geeft null boven of onder het zichtbare cijfer, op een kleine marge na.
 function progressAt(y) {
   const box = $('number').getBoundingClientRect();
   const fill = (box.bottom - y) / box.height;
+  if (fill < inkBottom - 0.02 || fill > inkTop + 0.02) return null;
   return Math.max(0, Math.min(1, (fill - inkBottom) / (inkTop - inkBottom)));
 }
 
@@ -404,7 +425,7 @@ const toggleFullscreen = () =>
   document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
 
 $('prev').onclick = () => go(step - 1);
-$('next').onclick = () => go(step + 1);
+$('next').onclick = next;
 $('toggle').onclick = () => player.toggle();
 $('fullscreen').onclick = toggleFullscreen;
 $('quit').onclick = closeShow;
@@ -417,17 +438,19 @@ $('whole').onclick = (event) => {
 // Dan springt een klik op het cijfer naar die plek in het nummer.
 show.onclick = (event) => {
   if (event.target.closest('#controls, a')) return;
-  if (!isReveal()) go(step + 1);
-  else if (event.target === $('number') && event.detail < 2) player.seek(progressAt(event.clientY));
+  if (!isReveal()) return go(step + 1);
+  if (event.target !== $('number') || event.detail > 1 || justRevealed()) return;
+  const progress = progressAt(event.clientY);
+  if (progress !== null) player.seek(progress);
 };
 
 const keys = {
-  ArrowRight: () => go(step + 1),
-  PageDown: () => go(step + 1),
+  ArrowRight: next,
+  PageDown: next,
   ArrowLeft: () => go(step - 1),
   PageUp: () => go(step - 1),
   Enter: () => { if (!isReveal()) go(step + 1); },
-  ' ': () => (isReveal() ? player.toggle() : go(step + 1)),
+  ' ': () => (isReveal() && !justRevealed() ? player.toggle() : next()),
   p: () => { if (isReveal()) player.toggle(); },
   a: () => { if (albumMode && isReveal()) $('whole').click(); },
   f: toggleFullscreen,
