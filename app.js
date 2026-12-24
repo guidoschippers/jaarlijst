@@ -227,9 +227,6 @@ function openShow(direction, backend, firstStep) {
   }
   $('intro-name').textContent = $('finale-name').textContent = playlist.name;
   $('intro-owner').textContent = $('finale-owner').textContent = madeBy();
-  $('intro-order').textContent = order === 'oldest' ? 'Van eerst naar laatst toegevoegd'
-    : order === 'newest' ? 'Van laatst naar eerst toegevoegd'
-    : `Van ${albumMode ? 'album' : 'nummer'} ${tracks[0].rank} naar ${albumMode ? 'album' : 'nummer'} ${tracks.at(-1).rank}`;
   show.classList.toggle('albums', albumMode);
   $('open-album').hidden = demo;
   buildGrid();
