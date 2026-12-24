@@ -1,21 +1,21 @@
 // Verzonnen playlist om de presentatie te bekijken zonder Spotify.
 
 const songs = [
-  ['Laatste Tram', 'Noordkade', '#e4572e', '#17255a', 'sun'],
-  ['Glass Harbour', 'Mira Vale', '#1b998b', '#f7f3d7', 'waves'],
-  ['Zondag in Maart', 'De Buren', '#f2c14e', '#5b2333', 'bars'],
-  ['We Were Never Really Lost (Just Taking the Long Way Home)', 'The Paper Lanterns, Ode Quist', '#3d5a80', '#ee6c4d', 'sun'],
-  ['Neon', 'KASSA 4', '#d81e5b', '#f0eff4', 'dots'],
-  ['Tussen Twee Haltes', 'Joris & de Wind', '#6b8f71', '#faf3dd', 'waves'],
-  ['Slow Burner', 'Halden', '#222222', '#b8b8b8', 'sun'],
-  ['Honingraat', 'Suze Maan', '#f58f29', '#3b1f2b', 'dots'],
-  ['Cold Coffee Club', 'Parade Street', '#a3c4bc', '#2f3e46', 'bars'],
-  ['Ballroom Static', 'Vera Lune', '#5f0f40', '#fb8b24', 'sun'],
-  ['Alles Beweegt', 'Lichtstad', '#0077b6', '#caf0f8', 'bars'],
-  ['Paper Moons', 'Otis Fern', '#eae0d5', '#5e503f', 'dots'],
-  ['Kilometers', 'Randweg', '#c1121f', '#fdf0d5', 'waves'],
-  ['Understudy', 'June Okada', '#7b6d8d', '#f4e9cd', 'bars'],
-  ['Tot Straks', 'Club Vrijdag', '#2a9d8f', '#e9c46a', 'dots'],
+  ['Laatste Tram', 'Noordkade', '#e4572e', '#17255a', 'sun', 'Huizen aan het Water'],
+  ['Glass Harbour', 'Mira Vale', '#1b998b', '#f7f3d7', 'waves', 'Glass Harbour'],
+  ['Zondag in Maart', 'De Buren', '#f2c14e', '#5b2333', 'bars', 'Zondagen'],
+  ['We Were Never Really Lost (Just Taking the Long Way Home)', 'The Paper Lanterns, Ode Quist', '#3d5a80', '#ee6c4d', 'sun', 'Taking the Long Way Home and Other Stories We Told Each Other in the Car'],
+  ['Neon', 'KASSA 4', '#d81e5b', '#f0eff4', 'dots', 'Nachtwinkel'],
+  ['Tussen Twee Haltes', 'Joris & de Wind', '#6b8f71', '#faf3dd', 'waves', 'Dienstregeling'],
+  ['Slow Burner', 'Halden', '#222222', '#b8b8b8', 'sun', 'Slow Burner'],
+  ['Honingraat', 'Suze Maan', '#f58f29', '#3b1f2b', 'dots', 'Raamwerk'],
+  ['Cold Coffee Club', 'Parade Street', '#a3c4bc', '#2f3e46', 'bars', 'Members Only'],
+  ['Ballroom Static', 'Vera Lune', '#5f0f40', '#fb8b24', 'sun', 'Ballroom Static'],
+  ['Alles Beweegt', 'Lichtstad', '#0077b6', '#caf0f8', 'bars', 'Alles Beweegt'],
+  ['Paper Moons', 'Otis Fern', '#eae0d5', '#5e503f', 'dots', 'Night Sky, Folded'],
+  ['Kilometers', 'Randweg', '#c1121f', '#fdf0d5', 'waves', 'Kilometers'],
+  ['Understudy', 'June Okada', '#7b6d8d', '#f4e9cd', 'bars', 'Second Cast'],
+  ['Tot Straks', 'Club Vrijdag', '#2a9d8f', '#e9c46a', 'dots', 'Laatste Ronde'],
 ];
 
 const shapes = {
@@ -38,7 +38,7 @@ export const demoPlaylist = {
   name: 'Demo: mijn beste nummers',
   owner: 'Demo',
   cover: cover('#e4572e', '#17255a', 'waves'),
-  tracks: songs.map(([title, artist, background, foreground, shape], i) => ({
+  tracks: songs.map(([title, artist, background, foreground, shape, album], i) => ({
     rank: i + 1,
     uri: 'demo:' + i,
     title,
@@ -46,6 +46,7 @@ export const demoPlaylist = {
     cover: cover(background, foreground, shape),
     duration: 30_000,
     addedAt: new Date(Date.UTC(2026, (i * 7) % 12, 1 + i)).toISOString(),
+    album: { name: album, type: album === title ? 'single' : 'album' },
     local: false,
   })),
 };

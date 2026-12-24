@@ -188,6 +188,9 @@ input::placeholder { color: #0c2f3399; }
 .names h2 { font-size: var(--title, 12vh); overflow-wrap: break-word; }
 .names p { font-size: min(4.4vh, 3vw); font-weight: 500; line-height: 1.25; margin-top: 1.5vh; }
 
+.names #album { font-size: min(3.2vh, 2.2vw); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#album:empty { display: none; }
+
 /* Een album heeft onder de titel nog het nummer dat speelt en twee knoppen. */
 #now, #album-actions { display: none; }
 #show.albums .reveal { gap: 3vh; }
@@ -291,6 +294,7 @@ kbd { font: 600 .8rem/1 var(--text); padding: .25rem .4rem; border-radius: 3px; 
   .reveal img { width: min(34vh, 86vw); }
   .names { max-height: 20vh; }
   .names p { font-size: min(2.6vh, 5vw); margin-top: .8vh; }
+  .names #album { font-size: min(2.2vh, 4.4vw); }
   #show.albums .reveal { gap: 2vh; }
   #show.albums .reveal img { width: min(28vh, 86vw); }
   #show.albums #now { font-size: min(2.2vh, 4.4vw); }
