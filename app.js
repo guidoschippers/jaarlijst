@@ -292,6 +292,7 @@ function showTrack(track, rank, changedScreen) {
     $('cover').alt = `Hoes van ${track.title}`;
     $('title').textContent = track.title;
     $('artist').textContent = track.artist;
+    $('album').textContent = albumName(track);
     $('now').textContent = '';
     if (track.isAlbum && !demo) $('open-album').href = spotifyLink(track);
   }
@@ -306,6 +307,12 @@ function showTrack(track, rank, changedScreen) {
   } else {
     player.stop();
   }
+}
+
+// Het album waar een nummer op staat. Een single heet meestal net als het nummer zelf; dat zegt niets extra.
+function albumName({ album, title }) {
+  if (!album || (album.type === 'single' && album.name === title)) return '';
+  return album.name;
 }
 
 // Speelt van een album het best beluisterde nummer, of het hele album.
